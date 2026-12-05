@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>keystack</title>
+<style>
+:root{
+ --bg:#f4f6fb;--panel:#fff;--text:#19243b;
+ --muted:#8792a7;--line:#e5eaf2;--blue:#527cf5;
+ --soft:#eaf0ff;--good:#20a879;--bad:#ed6576;
+ --shadow:0 8px 30px #24365b0a;
+}
+body.dark{
+ --bg:#111522;--panel:#1b2232;--text:#edf1ff;
+ --muted:#929db4;--line:#30394d;--blue:#82a0ff;
+ --soft:#293653;--good:#52d5a4;--bad:#ff7889;
+ --shadow:0 8px 30px #0003;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Inter,Arial,sans-serif;transition:.2s;
+}
+button,select{font:inherit}
+.wrap{max-width:1000px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:25px;font-weight:900;letter-spacing:-1.5px}
+.brand span{color:var(--blue)}
+.header-actions{display:flex;gap:9px}
+.small-btn{
+ background:var(--panel);color:var(--text);
+ border:1px solid var(--line);border-radius:10px;
+ padding:10px 13px;cursor:pointer;
+}
+h1{font-size:45px;letter-spacing:-2px;margin:65px 0 5px}
+.subtitle{color:var(--muted);margin-bottom:32px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.stat,.card{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:15px;padding:18px;box-shadow:var(--shadow);
+}
+.stat label{display:block;font-size:10px;color:var(--muted);font-weight:800;letter-spacing:1.2px}
+.stat strong{display:block;font-size:28px;margin-top:7px}
+.toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.modes,.settings{display:flex;gap:7px;flex-wrap:wrap}
+.mode,.setting{
+ border:0;border-radius:9px;padding:10px 13px;
+ background:var(--bg);color:var(--muted);cursor:pointer;font-weight:700;
+}
+.mode.active,.setting.active{background:var(--soft);color:var(--blue)}
+.card{margin-top:17px;padding:23px}
+#words{
+ min-height:155px;font-size:24px;line-height:1.9;
+ color:var(--muted);overflow-wrap:anywhere;cursor:text;
+}
+.correct{color:var(--good)}
+.incorrect{color:var(--bad);background:#ed657622;border-radius:3px}
+.current{border-left:2px solid var(--blue)}
+#typingInput{position:absolute;left:-9999px;opacity:0}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:17px;margin-top:18px}
+.primary{background:var(--blue);color:white;border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:800}
+.secondary{background:var(--soft);color:var(--blue);border:0;border-radius:9px;padding:11px 15px;cursor:pointer;font-weight:800}
+select{background:var(--bg);color:var(--text);border:1px solid var(--line);padding:10px;border-radius:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}
+.card h3{font-size:14px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13px}
+#history{padding:0;list-style:none;margin:0}
+#history li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:45px 0 20px}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(3,1fr)}
+ h1{font-size:36px;margin-top:42px}
+ #words{font-size:20px}
+ .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+ <div class="brand">keystack<span>.</span></div>
+ <div class="header-actions">
+  <button class="small-btn" id="theme">🌙 dark mode</button>
+  <button class="small-btn" id="sound">🔊 sound</button>
+ </div>
+</header>
+
+<h1>find your flow.</h1>
+<p class="subtitle">your keyboard. your rhythm. your progress.</p>
+
+<section class="stats">
+ <div class="stat"><label>WPM</label><strong id="wpm">0</strong></div>
+ <div class="stat"><label>ACCURACY</label><strong id="accuracy">100%</strong></div>
+ <div class="stat"><label>TIME</label><strong id="time">30s</strong></div>
+ <div class="stat"><label>MISTAKES</label><strong id="mistakes">0</strong></div>
+ <div class="stat"><label>BEST WPM</label><strong id="best">0</strong></div>
+</section>
+
+<section class="card">
+ <div class="toolbar">
+  <div class="modes">
+   <button class="mode active" data-time="15">15s</button>
+   <button class="mode" data-time="30">30s</button>
+   <button class="mode" data-time="60">60s</button>
+   <button class="mode" data-time="120">120s</button>
+  </div>
+  <div class="settings">
+   <select id="difficulty">
+    <option value="easy">Easy</option>
+    <option value="normal" selected>Normal</option>
+    <option value="hard">Hard</option>
+   </select>
+   <select id="wordCount">
+    <option value="50">50 words</option>
+    <option value="100" selected>100 words</option>
+    <option value="200">200 words</option>
+   </select>
+  </div>
+ </div>
+
+ <div id="words" tabindex="0"></div>
+ <input id="typingInput" autocomplete="off" spellcheck="false">
+
+ <div class="actions">
+  <span class="muted" id="status">click the text to begin</span>
+  <button class="secondary" id="restart">↻ restart</button>
+ </div>
+</section>
+
+<div class="grid">
+ <section class="card">
+  <h3>✦ personal best</h3>
+  <p class="muted" id="bestText">complete your first test to set a record.</p>
+ </section>
+ <section class="card">
+  <h3>📊 test history</h3>
+  <ul id="history"><li class="muted">no tests completed yet.</li></ul>
+ </section>
+</div>
+
+<footer>keystack · your typing space</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const wordBank={
+ easy:"the cat sat on the mat and the sun was warm today i like to play games and make things with my friends",
+ normal:"creative projects require patience focus and practice. small improvements can create something impressive over time.",
+ hard:"precision, consistency, and determination transform ordinary practice into extraordinary results."
+};
+
+let duration=30,remaining=30,text="",typed="";
+let started=false,finished=false,timer=null,startAt=0;
+let best=Number(localStorage.getItem("ksBest")||0);
+let history=JSON.parse(localStorage.getItem("ksHistory")||"[]");
+let soundOn=true;
+
+$("best").textContent=best;
+renderHistory();
+
+function makeText(){
+ let bank=wordBank[$("difficulty").value].split(/\s+/);
+ let count=Number($("wordCount").value);
+ let result=[];
+ for(let i=0;i<count;i++)result.push(bank[Math.floor(Math.random()*bank.length)]);
+ text=result.join(" ");
+}
+
+function render(){
+ $("words").innerHTML="";
+ [...text].forEach((char,i)=>{
+  let span=document.createElement("span");
+  span.textContent=char;
+  if(i<typed.length)span.className=typed[i]===char?"correct":"incorrect";
+  else if(i===typed.length)span.className="current";
+  $("words").appendChild(span);
+ });
+}
+
+function getStats(){
+ let correct=0,errors=0;
+ for(let i=0;i<typed.length;i++){
+  if(typed[i]===text[i])correct++;
+  else errors++;
+ }
+ let elapsed=started?Math.max((Date.now()-startAt)/60000,1/60):1;
+ return {
+  wpm:Math.round(correct/5/elapsed),
+  accuracy:typed.length?Math.round(correct/typed.length*100):100,
+  errors
+ };
+}
+
+function update(){
+ let s=getStats();
+ $("wpm").textContent=s.wpm;
+ $("accuracy").textContent=s.accuracy+"%";
+ $("time").textContent=remaining+"s";
+ $("mistakes").textContent=s.errors;
+}
+
+function start(){
+ if(started||finished)return;
+ started=true;
+ startAt=Date.now();
+ $("status").textContent="typing in progress";
+ timer=setInterval(()=>{
+  remaining--;
+  update();
+  if(remaining<=0)end();
+ },1000);
+}
+
+function beep(){
+ if(!soundOn)return;
+ try{
+  let ctx=new AudioContext();
+  let osc=ctx.createOscillator();
+  let gain=ctx.createGain();
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.frequency.value=650;
+  gain.gain.value=.035;
+  osc.start();
+  osc.stop(ctx.currentTime+.06);
+ }catch(e){}
+}
+
+function end(){
+ clearInterval(timer);
+ finished=true;
+ remaining=0;
+ update();
+ $("status").textContent="test completed!";
+
+ let s=getStats();
+ if(typed.length){
+  history.unshift({wpm:s.wpm,accuracy:s.accuracy});
+  history=history.slice(0,5);
+  localStorage.setItem("ksHistory",JSON.stringify(history));
+  renderHistory();
+ }
+ if(typed.length&&s.wpm>best){
+  best=s.wpm;
+  localStorage.setItem("ksBest",best);
+  $("best").textContent=best;
+  $("bestText").textContent="🏆 new personal best: "+best+" WPM!";
+ }
+}
+
+function reset(){
+ clearInterval(timer);
+ duration=Number(document.querySelector(".mode.active").dataset.time);
+ remaining=duration;
+ typed="";
+ started=false;
+ finished=false;
+ $("typingInput").value="";
+ $("status").textContent="click the text to begin";
+ makeText();
+ render();
+ update();
+}
+
+function renderHistory(){
+ $("history").innerHTML="";
+ if(!history.length){
+  $("history").innerHTML='<li class="muted">no tests completed yet.</li>';
+  return;
+ }
+ history.forEach((item,i)=>{
+  let li=document.createElement("li");
+  let left=document.createElement("span");
+  let right=document.createElement("strong");
+  left.textContent="test "+(i+1);
+  right.textContent=item.wpm+" WPM · "+item.accuracy+"%";
+  li.append(left,right);
+  $("history").appendChild(li);
+ });
+}
+
+$("typingInput").addEventListener("input",()=>{
+ if(finished)return;
+ if(!started&&$("typingInput").value.length)start();
+ typed=$("typingInput").value.slice(0,text.length);
+ render();
+ update();
+ beep();
+ if(typed.length>=text.length)end();
+});
+
+$("words").onclick=()=>$("typingInput").focus();
+$("restart").onclick=()=>{reset();$("typingInput").focus()};
+
+document.querySelectorAll(".mode").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll(".mode").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  reset();
+ };
+});
+
+$("difficulty").onchange=reset;
+$("wordCount").onchange=reset;
+
+$("theme").onclick=()=>{
+ document.body.classList.toggle("dark");
+ let dark=document.body.classList.contains("dark");
+ $("theme").textContent=dark?"☀️ light mode":"🌙 dark mode";
+ localStorage.setItem("ksTheme",dark?"dark":"light");
+};
+
+if(localStorage.getItem("ksTheme")==="dark"){
+ document.body.classList.add("dark");
+ $("theme").textContent="☀️ light mode";
+}
+
+$("sound").onclick=()=>{
+ soundOn=!soundOn;
+ $("sound").textContent=soundOn?"🔊 sound":"🔇 muted";
+};
+
+reset();
+</script>
+</body>
+</html>
